@@ -7,6 +7,7 @@
 
 #ifdef WITH_GBM
 #include <xf86drm.h>
+#include <drm_fourcc.h>
 #endif
 
 // --- linux_dmabuf_feedback event handlers ---
@@ -256,7 +257,13 @@ void wlm_wayland_dmabuf_alloc(ctx_t * ctx, uint32_t drm_format, uint32_t width, 
 
     // export gbm bo to raw dmabuf
     size_t num_planes = gbm_bo_get_plane_count(dmabuf_bo);
-    uint64_t modifier = gbm_bo_get_modifier(dmabuf_bo);
+    // a bo created without an explicit modifier list has an implicit
+    // modifier: gbm_bo_get_modifier() must not be called on it, and the
+    // compositor must be told DRM_FORMAT_MOD_INVALID instead
+    uint64_t modifier = DRM_FORMAT_MOD_INVALID;
+    if (modifiers != NULL) {
+        modifier = gbm_bo_get_modifier(dmabuf_bo);
+    }
 
     // allocate dmabuf plane arrays
     int * fds = calloc(num_planes, sizeof (int));
